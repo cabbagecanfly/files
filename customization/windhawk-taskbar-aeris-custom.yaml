@@ -1,0 +1,132 @@
+
+theme: Aeris
+styleConstants:
+  - inactiveColor=#3A3A3A
+  - inactiveMultiColor=#474747
+  - inactiveMultiSliverColor=#575757
+  - activeColor=#A6E22E
+  - activeMultiSliverColor=#56823D
+  - activeOpacity=0.15
+  - taskbarBackground=<SolidColorBrush Color="#0A0A0A"/>
+
+controlStyles:
+  - target: Grid#IconPanel@CommonStates > Rectangle#DefaultIcon, Taskbar.TaskListLabeledButtonPanel@CommonStates > Rectangle#DefaultIcon
+    styles:
+      - Visibility=Collapsed
+      - Width=6
+      - Height=3
+      - Grid.ColumnSpan=2
+      - HorizontalAlignment=Right
+      - VerticalAlignment=Top
+      - Margin=0,0,-6,0
+      - RadiusX=0
+      - RadiusY=0
+      - Canvas.ZIndex=20
+      - UseLayoutRounding=True
+      - RenderTransformOrigin=1,0.5
+      - RenderTransform:=<CompositeTransform ScaleX="2" ScaleY="1" TranslateX="4"/>
+      - Visibility@MultiWindowNormal=Visible
+      - Visibility@MultiWindowActive=Visible
+      - Visibility@MultiWindowPointerOver=Visible
+      - Visibility@MultiWindowPressed=Visible
+      - Visibility@RequestingAttentionMulti=Visible
+      - Visibility@RequestingAttentionMultiPointerOver=Visible
+      - Visibility@RequestingAttentionMultiPressed=Visible
+
+  - target: Grid#IconPanel@RunningIndicatorStates > Rectangle#DefaultIcon, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Rectangle#DefaultIcon
+    styles:
+      - Opacity=0
+      - Opacity@NoRunningIndicator=0
+      - Opacity@InactiveRunningIndicator=1
+      - Opacity@ActiveRunningIndicator=1
+      - Opacity@RequestingAttentionRunningIndicator=0
+      - Fill@InactiveRunningIndicator:=<SolidColorBrush Color="$inactiveMultiSliverColor" Opacity="1"/>
+      - Fill@ActiveRunningIndicator:=<SolidColorBrush Color="$activeMultiSliverColor" Opacity="1"/>
+
+  - target: Grid#IconPanel > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel > Rectangle#RunningIndicator
+    styles:
+      - Opacity=0
+
+  - target: Taskbar.TaskListButton > Grid#IconPanel@CommonStates > Border#BackgroundElement, Taskbar.TaskListButton > Taskbar.TaskListLabeledButtonPanel@CommonStates > Border#BackgroundElement
+    styles:
+      - BorderThickness=0
+      - BorderThickness@InactiveNormal=0,3,0,0
+      - BorderThickness@InactivePointerOver=0,3,0,0
+      - BorderThickness@InactivePressed=0,3,0,0
+      - BorderThickness@ActiveNormal=0,3,0,0
+      - BorderThickness@ActivePointerOver=0,3,0,0
+      - BorderThickness@ActivePressed=0,3,0,0
+      - BorderThickness@MultiWindowNormal=0,3,0,0
+      - BorderThickness@MultiWindowActive=0,3,0,0
+      - BorderThickness@MultiWindowPointerOver=0,3,0,0
+      - BorderThickness@MultiWindowPressed=0,3,0,0
+      - BorderThickness@RequestingAttentionMulti=0,3,0,0
+      - BorderThickness@RequestingAttentionMultiPointerOver=0,3,0,0
+      - BorderThickness@RequestingAttentionMultiPressed=0,3,0,0
+
+  - target: Taskbar.TaskListButton > Grid#IconPanel@RunningIndicatorStates > Border#BackgroundElement, Taskbar.TaskListButton > Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Border#BackgroundElement
+    styles:
+      - BorderBrush@NoRunningIndicator=Transparent
+      - BorderBrush@InactiveRunningIndicator:=<SolidColorBrush Color="$inactiveMultiColor" Opacity="0.85"/>
+      - BorderBrush@ActiveRunningIndicator:=<SolidColorBrush Color="$activeColor" Opacity="1"/>
+      - BorderBrush@RequestingAttentionRunningIndicator:=<SolidColorBrush Color="$inactiveMultiColor" Opacity="0.85"/>
+
+  - target: Taskbar.TaskListButton > Grid#IconPanel@CommonStates > Microsoft.UI.Xaml.Controls.ProgressBar#ProgressIndicator > Grid#LayoutRoot > Border#ProgressBarRoot, Taskbar.TaskListButton > Taskbar.TaskListLabeledButtonPanel@CommonStates > Microsoft.UI.Xaml.Controls.ProgressBar#ProgressIndicator > Grid#LayoutRoot > Border#ProgressBarRoot
+    styles:
+      - BorderThickness=0,3,0,0
+      - BorderBrush@InactiveNormal:=<SolidColorBrush Color="$inactiveMultiColor" Opacity="0.85"/>
+      - BorderBrush@InactivePointerOver:=<SolidColorBrush Color="$inactiveMultiColor" Opacity="0.85"/>
+      - BorderBrush@InactivePressed:=<SolidColorBrush Color="$inactiveMultiColor" Opacity="0.85"/>
+      - BorderBrush@ActiveNormal:=<SolidColorBrush Color="$activeColor" Opacity="1"/>
+      - BorderBrush@ActivePointerOver:=<SolidColorBrush Color="$activeColor" Opacity="1"/>
+      - BorderBrush@ActivePressed:=<SolidColorBrush Color="$activeColor" Opacity="1"/>
+      - BorderBrush@MultiWindowNormal:=<LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="$inactiveMultiColor" Offset="0"/><GradientStop Color="$inactiveMultiColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="1"/></LinearGradientBrush>
+      - BorderBrush@MultiWindowActive:=<LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="$activeColor" Offset="0"/><GradientStop Color="$activeColor" Offset="0.86"/><GradientStop Color="$activeMultiSliverColor" Offset="0.86"/><GradientStop Color="$activeMultiSliverColor" Offset="1"/></LinearGradientBrush>
+      - BorderBrush@MultiWindowPointerOver:=<LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="$inactiveMultiColor" Offset="0"/><GradientStop Color="$inactiveMultiColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="1"/></LinearGradientBrush>
+      - BorderBrush@MultiWindowPressed:=<LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="$inactiveMultiColor" Offset="0"/><GradientStop Color="$inactiveMultiColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="0.86"/><GradientStop Color="$inactiveMultiSliverColor" Offset="1"/></LinearGradientBrush>
+
+  - target: Taskbar.TaskListButton > Grid#IconPanel@RunningIndicatorStates, Taskbar.TaskListButton > Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates
+    styles:
+      - Padding=0
+      - Margin=$taskListMargin,0,$taskListMargin,0
+      - Background@NoRunningIndicator:=$transparent
+      - Background@InactiveRunningIndicator:=<SolidColorBrush Color="$inactiveColor" Opacity="0.4"/>
+      - Background@ActiveRunningIndicator:=<SolidColorBrush Color="$activeColor" Opacity="$activeOpacity"/>
+      - Background:=<SolidColorBrush Color="$requestAttentionColor" Opacity="0.5"/>
+
+  - target: Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel@CommonStates
+    styles:
+      - Background@ActiveNormal:=<SolidColorBrush Color="$activeColor" Opacity="$activeOpacity"/>
+      - Background@ActivePointerOver:=<SolidColorBrush Color="$activeColor" Opacity="$activeOpacity"/>
+      - Background@ActivePressed:=<SolidColorBrush Color="$activeColor" Opacity="$activeOpacity"/>
+
+  # TEST 2: Override the exact broad selector used by Aeris.
+  # Explicit normal and hover brushes with matching brush types.
+  - target: Grid@ > Border#BackgroundBorder
+    styles:
+      - Background:=<SolidColorBrush Color="#FFFFFF" Opacity="0"/>
+      - Background@Normal:=<SolidColorBrush Color="#FFFFFF" Opacity="0"/>
+      - Background@PointerOver:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@Pressed:=<SolidColorBrush Color="#FFFFFF" Opacity="0.05"/>
+      - Background@CheckedNormal:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@CheckedPointerOver:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@CheckedPressed:=<SolidColorBrush Color="#FFFFFF" Opacity="0.05"/>
+      - BackgroundTransition:=<BrushTransition Duration="0:0:0.10"/>
+
+  # TEST 2: Explicit system button states.
+  - target: SystemTray.OmniButton > Grid@CommonStates > Border#BackgroundBorder
+    styles:
+      - Background:=<SolidColorBrush Color="#FFFFFF" Opacity="0"/>
+      - Background@Normal:=<SolidColorBrush Color="#FFFFFF" Opacity="0"/>
+      - Background@PointerOver:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@Pressed:=<SolidColorBrush Color="#FFFFFF" Opacity="0.05"/>
+      - Background@Checked:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@CheckedPointerOver:=<SolidColorBrush Color="#FFFFFF" Opacity="0.075"/>
+      - Background@CheckedPressed:=<SolidColorBrush Color="#FFFFFF" Opacity="0.05"/>
+      - BackgroundTransition:=<BrushTransition Duration="0:0:0.10"/>
+
+themeResourceVariables:
+  - ''
+
+clickThroughTaskbar: 0
+xamlDiagnosticsHandling: alert
