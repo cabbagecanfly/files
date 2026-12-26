@@ -4,8 +4,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
-const {summarize, maybeQuestion, findRollout, getMetrics} = require('../codex-hooks/codex-rollout');
-const {run} = require('../codex-hooks/code-notify-stop');
+const {summarize, maybeQuestion, findRollout, getMetrics} = require('../codex/codex-rollout');
+const {run} = require('../codex/code-notify-stop');
 const ev = (time, type, extras={}) => ({type:'event_msg', timestamp:time, payload:{type,...extras}});
 const info = (total,last) => ({total_token_usage:{input_tokens:total,cached_input_tokens:10,output_tokens:total/2,total_tokens:total*1.5},last_token_usage:{input_tokens:last},model_context_window:1000});
 const t = '2026-10-17T22:00:00Z';
@@ -132,7 +132,7 @@ test('reject invalid reset timestamps instead of fabricating precision',()=>{
  assert.equal(s.rate_limit_resets_at,undefined);
 });
 
-const {prepareFinalReply} = require('../codex-hooks/codex-rollout');
+const {prepareFinalReply} = require('../codex/codex-rollout');
 
 test('plan mode and reasoning effort come from the effective turn context',()=>{
   const rows=[ev('2026-10-17T22:00:00Z','task_started'),
@@ -203,7 +203,7 @@ test('dry run reports final reply size but does not echo its text',()=>{
 });
 
 test('PowerShell Discord payload supports embed and disables mentions',()=>{
-  const ps=fs.readFileSync(path.join(__dirname,'../shared-code-notify/notify.ps1'),'utf8');
+  const ps=fs.readFileSync(path.join(__dirname,'../shared/notify.ps1'),'utf8');
   assert.ok(ps.includes('allowed_mentions = @{ parse = @() }'));
   assert.ok(ps.includes("title = 'Codex final response'"));
   assert.ok(ps.includes('description = $reply'));

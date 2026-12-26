@@ -1,7 +1,7 @@
 'use strict';
 // Dry-run only: audit event TYPES of Codex interactive questions, never text.
 const path = require('path');
-const {findRollout, readTail} = require('../codex-hooks/codex-rollout');
+const {findRollout, readTail} = require('../codex/codex-rollout');
 const id = process.argv[2];
 if (!id) {console.error('Usage: node tools/audit-question-events.js <Codex-session-UUID>');process.exit(2);}
 const file = findRollout({session_id:id});

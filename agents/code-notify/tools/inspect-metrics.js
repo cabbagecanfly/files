@@ -1,6 +1,6 @@
 'use strict';
 // Read-only local inspection. Does not send notifications or print conversation text.
-const {findRollout,readTail,summarize}=require('../codex-hooks/codex-rollout');
+const {findRollout,readTail,summarize}=require('../codex/codex-rollout');
 const session_id=process.argv[2];
 if (!session_id) {console.error('Usage: node tools/inspect-metrics.js <session-UUID>');process.exit(2);}
 const file=findRollout({session_id});

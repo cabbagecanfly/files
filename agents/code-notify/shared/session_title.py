@@ -111,6 +111,7 @@ def get_title(agent, event):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # notify.ps1 reads UTF-8
     try:
         if len(sys.argv) > 2:
             event = {"session_id": sys.argv[2], "thread-id": sys.argv[2]}

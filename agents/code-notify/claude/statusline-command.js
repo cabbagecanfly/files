@@ -1,8 +1,34 @@
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+// Hooks never receive usage limits, so save them for claude-notify.js to put in Discord messages.
+function saveSnapshot(j) {
+  if (!/^[a-zA-Z0-9_-]{6,100}$/.test(j.session_id || "")) return;
+  const dir = path.join(os.homedir(), ".config", "code-notify", "claude-status");
+  const tmp = path.join(dir, `${j.session_id}.${process.pid}.tmp`);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify({
+      captured_at: Date.now(),
+      session_id: j.session_id,
+      model: j.model?.id,
+      reasoning_effort: j.effort?.level,
+      mode: j.fast_mode === true ? "fast" : null,
+      context_percent_approx: j.context_window?.used_percentage,
+      context_window: j.context_window?.context_window_size,
+      rate_limits: j.rate_limits,
+    }));
+    fs.renameSync(tmp, path.join(dir, `${j.session_id}.json`));
+  } catch (e) {} // the status line must still render
+}
+
 let raw = "";
 process.stdin.on("data", (d) => (raw += d));
 process.stdin.on("end", () => {
   let j = {};
   try { j = JSON.parse(raw); } catch (e) {}
+  saveSnapshot(j);
   const parts = [];
   const fmtDate = (s) => {
     const d = new Date(s * 1000);

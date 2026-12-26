@@ -2,7 +2,8 @@ param(
     [ValidateSet('start', 'pair', 'status', 'stop', 'unpair')]
     [string]$Command = 'start',
 
-    [string]$Workspace = 'H:\Desktop\codex'
+    # Defaults to the folder that contains this repo.
+    [string]$Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
 $cli = Join-Path $PSScriptRoot 'codex-with-chatgpt\bin\c2c.js'

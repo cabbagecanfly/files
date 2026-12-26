@@ -32,10 +32,14 @@ function run(event, opts = {}) {
   };
   if (opts.dryRun) return {status:'dry-run', project, kind:payload.codex_notify.kind, metrics, found, reply_chars:payload.codex_notify.final_reply.length};
   if (!fs.existsSync(backend)) {log('ERROR backend missing');return {status:'missing-backend'};}
-  const response = cp.spawnSync('powershell.exe', [
+  const args = [
     '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',backend,
     isQuestion ? 'notification' : 'stop', 'codex', project
-  ], {input:JSON.stringify(payload), encoding:'utf8', windowsHide:true, timeout:20000, maxBuffer:1024*1024});
+  ];
+  const options = {input:JSON.stringify(payload), encoding:'utf8', windowsHide:true, timeout:20000, maxBuffer:1024*1024};
+  let response = cp.spawnSync('pwsh.exe', args, options);
+  // PowerShell 5.1 is only for PCs without 7.
+  if (response.error && response.error.code !== 'ETIMEDOUT') response = cp.spawnSync('powershell.exe', args, options);
   const status = response.error ? response.error.code || 'spawn-error' : response.status;
   log(`kind=${payload.codex_notify.kind} project=${JSON.stringify(project)} rollout=${found} metrics=${Object.keys(metrics || {}).join(",") || "none"} reason=${reason || "n/a"} reply_chars=${payload.codex_notify.final_reply.length} status=${status}`);
   return {status, project, kind:payload.codex_notify.kind};

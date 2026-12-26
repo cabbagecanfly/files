@@ -1,8 +1,9 @@
 'use strict';
 // Claude Code -> existing Code-Notify Discord backend.
-// Hook:        node claude-notify.js --hook
-// Status line: node claude-notify.js --statusline
-// Requires Node.js and Windows PowerShell; does not send transcript text by default.
+// Hook: node claude-notify.js --hook
+// Usage limits and context come from the snapshots statusline-command.js saves:
+// Claude Code sends them to the status line, never to hooks.
+// Requires Node.js and PowerShell; does not send transcript text by default.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -27,32 +28,6 @@ function validId(id) { return typeof id === 'string' && ID_RE.test(id); }
 function validNumber(n) { return typeof n === 'number' && Number.isFinite(n) && n >= 0; }
 function basename(p) { return typeof p === 'string' ? (path.win32.basename(p.replace(/[\\/]+$/, '')) || path.posix.basename(p.replace(/[\\/]+$/, ''))) : ''; }
 
-function writeStatus(e) {
-  if (!e || !validId(e.session_id)) return;
-  const entry = {
-    captured_at: Date.now(),
-    session_id: e.session_id,
-    model: e.model?.id || e.model?.display_name || null,
-    reasoning_effort: e.effort?.level || null,
-    mode: e.fast_mode === true ? 'fast' : null,
-    context_percent_approx: validNumber(e.context_window?.used_percentage) ? e.context_window.used_percentage : null,
-    context_window: validNumber(e.context_window?.context_window_size) ? e.context_window.context_window_size : null,
-    rate_limits: e.rate_limits || null
-  };
-  try {
-    fs.mkdirSync(STATUS, {recursive: true});
-    const dest = path.join(STATUS, `${e.session_id}.json`);
-    const tmp = path.join(STATUS, `${e.session_id}.${process.pid}.tmp`);
-    fs.writeFileSync(tmp, JSON.stringify(entry), {encoding:'utf8', mode:0o600});
-    fs.renameSync(tmp, dest);
-  } catch (_) { /* status line must still render */ }
-  // Status line must print a useful visual row. It is not a notification.
-  const model = e.model?.display_name || e.model?.id || 'Claude';
-  const dir = basename(e.workspace?.project_dir || e.cwd) || 'project';
-  const ctx = entry.context_percent_approx;
-  process.stdout.write(`${dir} | ${model}${ctx == null ? '' : ` | ${Math.round(ctx)}% context`}\n`);
-}
-
 function readStatus(id, notBeforeMs) {
   if (!validId(id)) return null;
   try {
@@ -63,6 +38,15 @@ function readStatus(id, notBeforeMs) {
     if (Number.isFinite(notBeforeMs) && snapshot.captured_at < notBeforeMs) return null;
     return snapshot;
   } catch (_) { return null; }
+}
+
+// The status line refreshes ~300ms after a reply, usually just after Stop fires.
+function waitForStatus(id, startMs, lastReplyMs) {
+  for (let tries = 0; ; tries++) {
+    const snapshot = readStatus(id, startMs);
+    if ((snapshot && snapshot.captured_at >= lastReplyMs) || tries >= 10) return snapshot;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
 }
 
 function readTranscriptTail(file, sessionId) {
@@ -104,7 +88,7 @@ function transcriptMetrics(rows, now = Date.now()) {
   const result = {};
   let start = -1;
   for (let i = 0; i < rows.length; i++) if (isHumanPrompt(rows[i])) start = i;
-  if (start < 0) return {metrics:result, startMs:null};
+  if (start < 0) return {metrics:result, startMs:null, lastReplyMs:0};
   const started = Date.parse(rows[start]?.timestamp || '');
   const startMs = Number.isFinite(started) ? started : null;
   if (startMs !== null && now >= startMs) {
@@ -112,11 +96,13 @@ function transcriptMetrics(rows, now = Date.now()) {
     result.duration_approximate = true; // includes user approval waits
   }
   const calls = new Map();
-  let lastModel = null;
+  let lastModel = null, lastReplyMs = 0;
   for (let i = start + 1; i < rows.length; i++) {
     const r = rows[i];
     if (r?.type !== 'assistant' || r.isSidechain === true) continue;
     const msg = r.message;
+    lastReplyMs = Date.parse(r.timestamp || '') || lastReplyMs;
+    if (typeof r.effort === 'string') result.reasoning_effort = r.effort;
     if (typeof msg?.model === 'string' && msg.model !== '<synthetic>') lastModel = msg.model;
     if (!msg?.usage || typeof msg?.id !== 'string') continue;
     const u = msg.usage;
@@ -136,7 +122,7 @@ function transcriptMetrics(rows, now = Date.now()) {
     }
     result.turn_tokens = t;
   }
-  return {metrics:result, startMs};
+  return {metrics:result, startMs, lastReplyMs};
 }
 function mergeStatus(metrics, snapshot) {
   if (!snapshot) return metrics;
@@ -174,11 +160,11 @@ function deliver(e, opts = {}) {
   const project = basename(e.cwd) || 'Claude Code';
   const isQuestion = hook === 'Notification' || (hook === 'Stop' && process.env.CODE_NOTIFY_CLAUDE_QUESTION_HEURISTIC !== '0' && mayNeedReply(e.last_assistant_message));
   const rows = hook === 'Stop' ? readTranscriptTail(e.transcript_path, e.session_id) : [];
-  const {metrics, startMs} = transcriptMetrics(rows);
+  const {metrics, startMs, lastReplyMs} = transcriptMetrics(rows);
   const human = rows.filter(isHumanPrompt).at(-1);
   const turnId = typeof human?.uuid === 'string' && /^[A-Za-z0-9_-]{6,100}$/.test(human.uuid) ? human.uuid : null;
   if (hook === 'Stop') {
-    mergeStatus(metrics, readStatus(e.session_id, startMs));
+    mergeStatus(metrics, waitForStatus(e.session_id, startMs, lastReplyMs));
     if (!metrics.mode && typeof e.permission_mode === 'string') metrics.mode = e.permission_mode;
   }
   const payload = {
@@ -189,10 +175,14 @@ function deliver(e, opts = {}) {
   };
   if (opts.dryRun) return {status:'dry-run',project,kind:payload.claude_notify.kind,metrics};
   if (!fs.existsSync(BACKEND)) {log('ERROR backend missing');return {status:'missing-backend'};}
-  const proc = cp.spawnSync('powershell.exe', [
+  const args = [
     '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',BACKEND,
     isQuestion ? 'notification' : 'stop','claude',project
-  ], {input:JSON.stringify(payload), encoding:'utf8', windowsHide:true, timeout:20000, maxBuffer:1024*1024});
+  ];
+  const options = {input:JSON.stringify(payload), encoding:'utf8', windowsHide:true, timeout:20000, maxBuffer:1024*1024};
+  let proc = cp.spawnSync('pwsh.exe', args, options);
+  // PowerShell 5.1 is only for PCs without 7.
+  if (proc.error && proc.error.code !== 'ETIMEDOUT') proc = cp.spawnSync('powershell.exe', args, options);
   const status = proc.error ? (proc.error.code || 'spawn-error') : proc.status;
   log(`event=${hook} project=${JSON.stringify(project)} metrics=${Object.keys(metrics).join(',') || 'none'} status=${status}`);
   return {status, project};
@@ -200,12 +190,9 @@ function deliver(e, opts = {}) {
 if (require.main === module) {
   try {
     const e = readJsonStdin();
-    if (process.argv.includes('--statusline')) writeStatus(e);
-    else {
-      const r = deliver(e, {dryRun:process.argv.includes('--dry-run')});
-      if (process.argv.includes('--dry-run')) process.stderr.write(JSON.stringify(r)+'\n');
-    }
+    const r = deliver(e, {dryRun:process.argv.includes('--dry-run')});
+    if (process.argv.includes('--dry-run')) process.stderr.write(JSON.stringify(r)+'\n');
   } catch (err) {log(`ERROR ${err.name || 'Error'}`);}
   // No hook decision: never interrupt Claude Code or leak notification details to Claude.
 }
-module.exports = {isHumanPrompt, transcriptMetrics, mergeStatus, readTranscriptTail, writeStatus, mayNeedReply, deliver};
+module.exports = {isHumanPrompt, transcriptMetrics, mergeStatus, readTranscriptTail, mayNeedReply, deliver};

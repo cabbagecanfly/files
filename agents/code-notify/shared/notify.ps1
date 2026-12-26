@@ -13,7 +13,6 @@ param(
 )
 
 $ClaudeHome = "$env:USERPROFILE\.claude"
-$VoiceFile = "$ClaudeHome\notifications\voice-enabled"
 $LogFile = "$ClaudeHome\logs\notifications.log"
 $CodeNotifyConfigDir = "$env:USERPROFILE\.config\code-notify"
 $ChannelsFile = "$CodeNotifyConfigDir\channels.json"
@@ -112,7 +111,6 @@ function Get-ToolDisplayName {
 $ToolDisplay = Get-ToolDisplayName $ToolName
 
 $NotificationStateDir = "$ClaudeHome\notifications\state"
-$UsageConfigFile = Join-Path $env:USERPROFILE ".config\code-notify\usage.json"
 
 try {
     if ($env:CODE_NOTIFY_STOP_RATE_LIMIT_SECONDS) { $StopRateLimitSeconds = [int]$env:CODE_NOTIFY_STOP_RATE_LIMIT_SECONDS } else { $StopRateLimitSeconds = 10 }
@@ -175,28 +173,6 @@ function Get-NotificationSubtype {
     }
 
     return "notification"
-}
-
-function Get-UsageResetAlertConfigLocal {
-    $defaults = [pscustomobject]@{ enabled = $true; voice = $true; sound = $true; sound_file = "" }
-    if (-not (Test-Path $UsageConfigFile)) {
-        return $defaults
-    }
-
-    try {
-        $config = Get-Content $UsageConfigFile -Raw | ConvertFrom-Json
-        if ($config.reset_alerts) {
-            foreach ($name in @("enabled", "voice", "sound", "sound_file")) {
-                if ($null -eq $config.reset_alerts.$name) {
-                    $config.reset_alerts | Add-Member -NotePropertyName $name -NotePropertyValue $defaults.$name -Force
-                }
-            }
-            return $config.reset_alerts
-        }
-    } catch {
-    }
-
-    return $defaults
 }
 
 function Get-RateLimitPath {
@@ -384,235 +360,34 @@ switch ($HookType.ToLower()) {
     "stop" {
         $Title = "$ToolDisplay - Task Complete"
         $Message = "$ToolDisplay completed the task in $ProjectName"
-        $VoiceMessage = "$ToolDisplay completed the task in $ProjectName"
     }
     "notification" {
         $Title = "$ToolDisplay - Input Required"
         $Message = "$ToolDisplay needs your input in $ProjectName"
-        $VoiceMessage = "$ToolDisplay needs your input in $ProjectName"
     }
     "pretooluse" {
         $Title = "$ToolDisplay - Command Approval"
         $Message = "$ToolDisplay wants to run a command in $ProjectName"
-        $VoiceMessage = "$ToolDisplay wants to run a command in $ProjectName"
     }
     "error" {
         $Title = "$ToolDisplay - Error"
         $Message = "An error occurred in $ProjectName"
-        $VoiceMessage = "An error occurred in $ProjectName"
     }
     "test" {
         $Title = "Code-Notify Test"
         $Message = "Notifications are working correctly!"
-        $VoiceMessage = "Test notification successful"
     }
     "usage" {
         $Title = if ($env:CODE_NOTIFY_USAGE_TITLE) { $env:CODE_NOTIFY_USAGE_TITLE } else { "$ToolDisplay usage alert" }
         $Message = if ($env:CODE_NOTIFY_USAGE_MESSAGE) { $env:CODE_NOTIFY_USAGE_MESSAGE } else { "$ToolDisplay usage changed" }
-        $VoiceMessage = if ($env:CODE_NOTIFY_USAGE_VOICE_MESSAGE) { $env:CODE_NOTIFY_USAGE_VOICE_MESSAGE } else { "$ToolDisplay usage alert" }
     }
     "usage_reset" {
         $Title = if ($env:CODE_NOTIFY_USAGE_TITLE) { $env:CODE_NOTIFY_USAGE_TITLE } else { "$ToolDisplay token limit reset" }
         $Message = if ($env:CODE_NOTIFY_USAGE_MESSAGE) { $env:CODE_NOTIFY_USAGE_MESSAGE } else { "$ToolDisplay tokens have reset. Usage is back to 100%." }
-        $VoiceMessage = if ($env:CODE_NOTIFY_USAGE_VOICE_MESSAGE) { $env:CODE_NOTIFY_USAGE_VOICE_MESSAGE } else { "$ToolDisplay token limit reset" }
     }
     default {
         $Title = $ToolDisplay
         $Message = "Status update: $HookType"
-        $VoiceMessage = "Status update from $ProjectName"
-    }
-}
-
-# Get the terminal process to activate on notification click
-function Get-TerminalProcess {
-    # Try to find the parent terminal process
-    $terminalApps = @("WindowsTerminal", "powershell", "pwsh", "cmd", "Code")
-
-    foreach ($app in $terminalApps) {
-        $proc = Get-Process -Name $app -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($proc) {
-            return $proc.MainWindowHandle
-        }
-    }
-    return $null
-}
-
-# Bring window to foreground
-function Set-WindowForeground {
-    param([IntPtr]$WindowHandle)
-
-    if ($WindowHandle -eq [IntPtr]::Zero) { return }
-
-    Add-Type @"
-    using System;
-    using System.Runtime.InteropServices;
-    public class WindowHelper {
-        [DllImport("user32.dll")]
-        public static extern bool SetForegroundWindow(IntPtr hWnd);
-        [DllImport("user32.dll")]
-        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-    }
-"@
-    [WindowHelper]::ShowWindow($WindowHandle, 9) | Out-Null  # SW_RESTORE
-    [WindowHelper]::SetForegroundWindow($WindowHandle) | Out-Null
-}
-
-# Send desktop notification
-function Send-DesktopNotification {
-    # Store terminal handle for activation
-    $terminalHandle = Get-TerminalProcess
-
-    # Try BurntToast first
-    if (Get-Module -ListAvailable -Name BurntToast) {
-        Import-Module BurntToast -ErrorAction SilentlyContinue
-
-        # Create activation script - closure variables won't work with BurntToast
-        # Use a global variable approach instead
-        $global:ClaudeNotify_TerminalHandle = $terminalHandle
-        $activateScript = {
-            if ($global:ClaudeNotify_TerminalHandle -and $global:ClaudeNotify_TerminalHandle -ne [IntPtr]::Zero) {
-                Set-WindowForeground -WindowHandle $global:ClaudeNotify_TerminalHandle
-            }
-        }
-
-        $toastParams = @{
-            Text = $Title, $Message
-            ErrorAction = 'SilentlyContinue'
-        }
-        $burntToastCommand = Get-Command New-BurntToastNotification -ErrorAction SilentlyContinue
-        if ($burntToastCommand -and $burntToastCommand.Parameters.ContainsKey('Silent')) {
-            $toastParams['Silent'] = $true
-        }
-
-        # Add activation if we have a terminal handle
-        if ($terminalHandle) {
-            $toastParams['ActivatedAction'] = $activateScript
-        }
-
-        New-BurntToastNotification @toastParams
-        return
-    }
-
-    # Fallback to native Windows toast.
-    # Foreground activation requires extra registration that a standalone script does not provide,
-    # so keep the WinRT path simple and reliable here.
-    try {
-        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-        [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-
-        $template = @"
-<toast>
-    <visual>
-        <binding template="ToastText02">
-            <text id="1">$Title</text>
-            <text id="2">$Message</text>
-        </binding>
-    </visual>
-    <audio silent="true"/>
-</toast>
-"@
-        $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-        $xml.LoadXml($template)
-        $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
-        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("Code-Notify").Show($toast)
-    }
-    catch {
-        # Final fallback - balloon notification (no click activation support)
-        Add-Type -AssemblyName System.Windows.Forms
-        $notification = New-Object System.Windows.Forms.NotifyIcon
-        $notification.Icon = [System.Drawing.SystemIcons]::Information
-        $notification.BalloonTipIcon = "Info"
-        $notification.BalloonTipTitle = $Title
-        $notification.BalloonTipText = $Message
-        $notification.Visible = $true
-        $notification.ShowBalloonTip(10000)
-        Start-Sleep -Milliseconds 500
-        $notification.Dispose()
-    }
-}
-
-# Send voice notification if enabled
-function Send-VoiceNotificationLocal {
-    if ($HookType -eq "usage_reset") {
-        $resetConfig = Get-UsageResetAlertConfigLocal
-        if (-not $resetConfig.enabled -or -not $resetConfig.voice) { return }
-    }
-
-    # Check for project-specific voice first
-    $projectRoot = $null
-    try {
-        $gitCmd = Get-Command git -ErrorAction SilentlyContinue
-        if ($gitCmd) {
-            $projectRoot = & git rev-parse --show-toplevel 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                $projectRoot = $null
-            }
-        }
-    } catch {
-        $projectRoot = $null
-    }
-
-    if ($projectRoot) {
-        $projectVoice = Join-Path $projectRoot ".claude\voice"
-        if (Test-Path $projectVoice) {
-            $VoiceFile = $projectVoice
-        }
-    }
-
-    $voice = $null
-    if (Test-Path $VoiceFile) {
-        $voice = Get-Content $VoiceFile -ErrorAction SilentlyContinue
-    } elseif ($HookType -eq "usage_reset") {
-        $voice = "Microsoft David Desktop"
-    }
-
-    if ($voice) {
-        Add-Type -AssemblyName System.Speech
-        $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-
-        try {
-            $synth.SelectVoice($voice)
-        } catch {
-            # Use default voice
-        }
-
-        $synth.SpeakAsync($VoiceMessage) | Out-Null
-    }
-}
-
-# Send sound notification if enabled
-function Send-SoundNotificationLocal {
-    $SoundEnabledFile = "$ClaudeHome\notifications\sound-enabled"
-    $SoundCustomFile = "$ClaudeHome\notifications\sound-custom"
-    $DefaultSoundFile = "C:\Windows\Media\chimes.wav"
-    $UsageResetSoundFile = "C:\Windows\Media\tada.wav"
-
-    if ($HookType -eq "usage_reset") {
-        $resetConfig = Get-UsageResetAlertConfigLocal
-        if (-not $resetConfig.enabled -or -not $resetConfig.sound) { return }
-        if ($resetConfig.sound_file) {
-            $soundFile = $resetConfig.sound_file
-        } else {
-            $soundFile = $UsageResetSoundFile
-        }
-    } else {
-        if (-not (Test-Path $SoundEnabledFile)) { return }
-
-        $soundFile = $DefaultSoundFile
-        if (Test-Path $SoundCustomFile) {
-            $soundFile = Get-Content $SoundCustomFile -ErrorAction SilentlyContinue
-        }
-    }
-
-    if (-not (Test-Path $soundFile)) { return }
-
-    try {
-        $player = New-Object System.Media.SoundPlayer
-        $player.SoundLocation = $soundFile
-        # Keep the process alive until playback starts and completes.
-        $player.PlaySync()
-    } catch {
-        # Silently fail if sound cannot be played
     }
 }
 
@@ -648,10 +423,12 @@ function Send-ChannelDeliveryLocal {
                 $sessionId = if ($ToolName -eq 'codex') { [string]$agentData.'thread-id' } else { [string]$agentData.session_id }
                 $sessionTranscript = if ($ToolName -eq 'claude') { [string]$agentData.transcript_path } else { '' }
                 $resolver = Join-Path $CodeNotifyConfigDir 'session_title.py'
-                $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python314\python.exe'
+                $python = Get-Item "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe", "$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue |
+                    Sort-Object { $_.VersionInfo.FileVersionRaw } | Select-Object -Last 1 -ExpandProperty FullName
 
-                if ($sessionId -and (Test-Path $resolver) -and (Test-Path $python)) {
+                if ($sessionId -and (Test-Path $resolver) -and $python) {
                     try {
+                        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
                         $sessionTitle = (& $python $resolver $ToolName $sessionId $sessionTranscript 2>$null | Select-Object -First 1)
                     } catch { }
                 }
@@ -802,9 +579,6 @@ function Write-NotificationLog {
 }
 
 # Execute
-# Send-DesktopNotification
-# Send-VoiceNotificationLocal
-# Send-SoundNotificationLocal
 Send-ChannelDeliveryLocal
 Write-NotificationLog
 

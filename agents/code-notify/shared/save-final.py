@@ -1,4 +1,7 @@
-"""Codex Stop hook: atomically save the latest assistant response."""
+"""Stop hook: atomically save the latest assistant response.
+
+Usage: save-final.py [codex|claude] < hook.json
+"""
 
 import json
 import os
@@ -9,7 +12,9 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-LOG = Path.home() / ".codex" / "stop-hook.log"
+# No argument means codex: changing that hook's command would make Codex ask to trust it again.
+AGENT = sys.argv[1] if len(sys.argv) > 1 else "codex"
+LOG = Path.home() / f".{AGENT}" / ("stop-hook.log" if AGENT == "codex" else "save-final-stop.log")
 
 
 def log(message):
@@ -49,7 +54,7 @@ def main():
         log(f"FAILED: git lookup; cwd={cwd}; error={result.stderr.strip()}")
         return
 
-    output_dir = Path(result.stdout.strip()) / "codex-output"
+    output_dir = Path(result.stdout.strip()) / f"{AGENT}-output"
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / "latest.md"
 
