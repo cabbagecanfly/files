@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "BannedStory 4 Close Guard",
+  "version": "1.0.0",
+  "description": "Warns before closing, reloading, or navigating away from BannedStory 4 after you interact with the page.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://bannedstory4.com/*",
+        "https://www.bannedstory4.com/*"
+      ],
+      "js": ["guard.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

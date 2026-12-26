@@ -1,0 +1,14 @@
+{
+    "enabled_parsers": ["markdown"],
+
+    "markdown_extensions": [
+        "markdown.extensions.extra",
+        "markdown.extensions.sane_lists",
+        "markdown.extensions.toc",
+        "markdown.extensions.codehilite"
+    ],
+
+    "image_path_conversion": "none",
+    "file_path_conversions": "none",
+    "strip_critic_marks": "none"
+}

@@ -1,0 +1,6 @@
+[
+    {
+        "caption": "SQL: Format Document / Selection",
+        "command": "format_sql"
+    }
+]

@@ -1,0 +1,21 @@
+{
+	"installed_packages":
+	[
+		"AutoHotkey",
+		"ColorHelper",
+		"Dafny",
+		"Dockerfile Syntax Highlighting",
+		"GitGutter",
+		"HTML-CSS-JS Prettify",
+		"INI",
+		"JavaScript Enhancements",
+		"Markdown Images",
+		"MarkdownPreview",
+		"Package Control",
+		"PowerShell",
+		"Sass",
+		"Sync View Scroll",
+		"TypeScript Syntax",
+		"WindowsContextMenu",
+	],
+}

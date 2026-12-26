@@ -1,0 +1,2 @@
+# Batch files with labels can break with Unix line endings, so keep them exactly as they are.
+*.bat -text
