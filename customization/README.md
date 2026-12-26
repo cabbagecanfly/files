@@ -1,5 +1,7 @@
 # customization
 
+Created 2026-12-26. Updated 2026-12-26.
+
 | Folder or file | What it is | How to restore |
 |---|---|---|
 | `pmux` | Terminal sessions with notes | See its README |

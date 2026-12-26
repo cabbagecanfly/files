@@ -1,5 +1,7 @@
 # Sublime Text
 
+Created 2026-12-26. Updated 2026-12-26.
+
 My keybinds, settings, package list and SQL format command. Works on Windows, macOS and Linux.
 
 1. Install [Sublime Text](https://www.sublimetext.com/download) and open it once.

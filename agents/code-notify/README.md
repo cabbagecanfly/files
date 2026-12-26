@@ -1,5 +1,7 @@
 # code-notify
 
+Created 2026-10-18. Updated 2026-12-26.
+
 Notifications for Codex and Claude Code on Windows. When an agent finishes a turn:
 
 - **Discord** gets a message with the project, thread, duration, model, effort, tokens, context and usage limits.

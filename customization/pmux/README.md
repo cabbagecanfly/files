@@ -1,5 +1,7 @@
 # pmux
 
+Created 2026-12-26. Updated 2026-12-26.
+
 My [psmux](https://github.com/psmux/psmux) setup (tmux for Windows): session notes, and a session menu that shows them.
 
 ## Set up a new PC
